@@ -77,6 +77,9 @@ Sign-in runs through Cognito (email, Google, Microsoft). SES sends the branded v
 | `ConnectNest-Security` | CloudTrail and GuardDuty |
 | `ConnectNest-Monitoring` | CloudWatch alarms (CloudFront 5xx, sustained WAF blocks, WAF rate-limit trips, API 5xx, Lambda errors) with SNS email alerts |
 
+New to the project? The [implementation guide](docs/implementation-guide.md)
+covers the stack, how to use the app, how to run the tests, and how to deploy.
+
 More detail: [docs/architecture.md](docs/architecture.md),
 [docs/data-model.md](docs/data-model.md), and
 [docs/aws-services.md](docs/aws-services.md).
