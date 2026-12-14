@@ -172,7 +172,7 @@ you have its values, or your own copy after section 8.
 | `REACT_APP_HOSTED_UI_DOMAIN` | `ConnectNest-Auth` output `HostedUiDomain` (optional; blank hides the Google and Microsoft buttons) |
 | `REACT_APP_OAUTH_REDIRECT_URI` | optional; defaults to `<origin>/auth/callback` |
 
-3. Start the dev server and open http://localhost:3000:
+Then start the dev server and open http://localhost:3000:
 
 ```bash
 cd frontend
