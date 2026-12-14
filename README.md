@@ -8,6 +8,9 @@ Live site: **https://connectnestapp.com**
 
 Built as a Harrisburg University senior capstone project (Project II).
 
+ConnectNest is an independent student project. It is not affiliated with,
+sponsored by, or endorsed by Harrisburg University.
+
 ![ConnectNest landing page](docs/images/landing.png)
 
 ## What this project demonstrates
@@ -32,22 +35,40 @@ Built as a Harrisburg University senior capstone project (Project II).
 ## Features
 
 - **Profiles:** major, interests, bio, avatar.
-- **Events:** create, browse, edit, delete, RSVP, and attendee lists.
+- **Events:** a month calendar (click an event to RSVP, click a date to create
+  an event) alongside an event list, plus create, edit, delete, RSVP, and
+  attendee lists.
 - **Groups:** create and join groups, a group detail page with member list and
   its own feed. Posting to a group is restricted to members, enforced on the
   server.
-- **Social feed:** posts with likes and comments (delete your own), plus image attachments.
-- **Recommendations:** an explainable "recommended for you" list of upcoming events.
+- **Social feed:** posts with likes and comments (edit or delete your own), plus
+  image attachments shown at their natural aspect ratio.
+- **Messaging and notifications:** one-to-one direct messages and in-app
+  notifications for RSVPs, comments, likes, and group joins.
+- **Recommendations:** an explainable, rule-based "recommended for you" list of
+  upcoming events.
 - **Activity view:** a campus-wide digest of upcoming events, recent posts, and
   new groups.
 - **Real-time updates:** new posts and events are pushed to connected clients
   over an API Gateway WebSocket API.
-- **Sign-in:** email and password, Google, and Microsoft, with optional authenticator-app MFA that users turn on in Settings
-  enabled on the user pool.
+- **Sign-in:** email and password, Google, and Microsoft, with optional
+  authenticator-app MFA that users turn on in Settings. Email sign-up requires
+  a checkbox confirming the user is 18 or older and agrees to the Terms and
+  Privacy Policy. Google and Microsoft sign-in show a consent line under the
+  buttons and an onboarding checkbox for new accounts.
 - **Trust and safety:** server-side text moderation and automatic image scanning
   with Amazon Rekognition.
-- **Account lifecycle:** deactivate, delete with a grace period, and a scheduled
-  purge, with an audit log.
+- **Account lifecycle:** deactivate, delete with a 30-day grace period, and a
+  scheduled purge, with an audit log. The purge removes the user's rows and
+  Cognito account, deletes their uploads from S3, deletes their conversations
+  once no other participant remains, and replaces the content of messages they
+  sent in remaining conversations with a placeholder.
+- **Legal pages and reporting:** Terms and Privacy pages that describe what the
+  app actually does. Content can be reported by email to
+  abuse@connectnestapp.com (general questions go to support@connectnestapp.com).
+  There is no in-app report button.
+- **No third-party requests for fonts or avatars:** fonts are self-hosted and
+  default avatars are drawn locally from the user's initials.
 
 ## Architecture
 
@@ -93,7 +114,7 @@ connectnest/
 │   └── handlers/  profiles, events, posts, groups, activity, files, auth, realtime
 ├── frontend/    React SPA (Vite)
 │   └── src/       auth/, api/, realtime/, pages/, components/, styles/
-├── docs/        architecture and data-model documentation
+├── docs/        implementation guide, architecture, data model, AWS services
 └── package.json root scripts (esbuild is used to bundle Lambdas)
 ```
 
@@ -187,7 +208,7 @@ cd infra && npx cdk destroy --all
 
 ## API
 
-All routes require a Cognito JWT (`Authorization: Bearer <idToken>`). The user
+The API has 38 routes. All require a Cognito JWT (`Authorization: Bearer <idToken>`). The user
 identity always comes from the verified token, never from the request body.
 
 | Method | Path | Purpose |
@@ -202,6 +223,8 @@ identity always comes from the verified token, never from the request body.
 | GET | `/me/rsvps` | Events the current user RSVP'd to |
 | GET | `/me/recommendations` | Suggested upcoming events, each with reasons |
 | GET | `/profiles` | User directory (`?q=` name/major search) |
+| GET | `/me/notifications` | The current user's in-app notifications |
+| POST | `/me/notifications/read` | Mark notifications as read |
 | POST | `/messages` | Send a direct message (`{ to, content }`) |
 | GET | `/me/conversations` | The current user's DM threads |
 | GET | `/me/conversations/{conversationId}/messages` | Messages in a thread |
@@ -209,7 +232,7 @@ identity always comes from the verified token, never from the request body.
 | DELETE | `/posts/{postId}` | Delete own post |
 | POST | `/posts/{postId}/like` | Toggle like |
 | GET, POST | `/posts/{postId}/comments` | List or add comments |
-| DELETE | `/posts/{postId}/comments/{commentId}` | Delete own comment |
+| PUT, DELETE | `/posts/{postId}/comments/{commentId}` | Edit or delete own comment |
 | GET, POST | `/groups` | List or create groups |
 | GET | `/groups/{groupId}` | Get one group |
 | POST | `/groups/{groupId}/join` | Join a group |
@@ -224,8 +247,8 @@ identity always comes from the verified token, never from the request body.
 Unit tests (run locally and in CI, no AWS needed):
 
 ```bash
-(cd backend && npm test)    # moderation + recommendation scoring
-(cd frontend && npm test)   # API client + components (Vitest + jsdom)
+(cd backend && npm test)    # moderation, recommendation scoring, purge helpers (43 tests)
+(cd frontend && npm test)   # API client, components, calendar utilities (24 tests; Vitest + jsdom)
 ```
 
 End-to-end test against a deployed stack: `scripts/e2e-test.py` invokes
@@ -271,7 +294,7 @@ ConnectNest uses defense in depth. No single control is treated as sufficient.
 
 ## Project status
 
-Implemented: authentication, profiles, events and RSVP, posts with likes and
+Implemented: authentication, profiles, events (month calendar) and RSVP, posts with likes and
 comments (author edit and delete), event recommendations, in-app notifications,
 groups with member-gated posting, image upload and display with moderation, the
 activity view, direct messaging, real-time push, self-service MFA, CloudWatch alarms, a CI
@@ -299,8 +322,8 @@ Roadmap:
   authorizer.
 - **Prerendered landing page** so first paint and SEO don't depend on JS (the
   app itself stays a React SPA).
-- **Richer recommendation ranking** (e.g. Amazon Personalize); today's scoring is
-  transparent and rule-based.
+- **Richer recommendation ranking** (for example a learned model); today's scoring
+  is transparent and rule-based.
 
 Handing the project off? See the
 [transition & operations plan](docs/transition-plan.md).

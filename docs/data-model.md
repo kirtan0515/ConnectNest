@@ -45,7 +45,9 @@ respectively.
 - **Group-scoped posting** — `createPost` verifies a GroupMembers row exists for
   (`groupId`,`userId`) before allowing a post to a group (403 otherwise).
 - **Account lifecycle** — writes an AuditLog row per action; the scheduled purge
-  hard-deletes a user's rows across all tables + Cognito after the grace period.
+  hard-deletes a user's rows across all tables + Cognito after the grace period,
+  deletes their S3 uploads, removes conversations with no remaining participant,
+  and anonymizes their messages in the rest.
 - **Real-time push** — `$connect` stores `connectionId` (+ `userId`) in
   Connections; `createPost`/`createEvent` scan Connections and push the new item
   to each via the API Gateway Management API; stale rows (410 Gone) are pruned.

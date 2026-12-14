@@ -21,7 +21,7 @@ How a request flows (numbers match the diagram):
 
 Sign-in runs through Cognito (email, Google, Microsoft; OAuth secrets in Secrets Manager). A Cognito custom-message trigger Lambda builds the branded verification email, which SES sends. A CloudFront Function rewrites `/api/*` paths before they reach API Gateway. An EventBridge rule runs a daily Lambda that permanently deletes accounts past their 30-day deletion window. CloudTrail, GuardDuty, IAM, and CloudWatch cover audit, threat detection, permissions, and logs. CloudWatch alarms on CloudFront 5xx, sustained WAF blocking, WAF rate-limit trips, API 5xx and Lambda errors notify the owner through SNS email (alarm state only, no recovery emails). The WAF logs blocked requests only to a private S3 bucket, with authorization and cookie headers redacted and a 30-day expiry. Users can turn on authenticator-app MFA from Settings. Inbound mail to support@ and abuse@connectnestapp.com is received by SES (spam and virus scanning on), stored in a private, encrypted, SSL-only S3 bucket whose raw messages expire after 30 days, and forwarded by a least-privilege Lambda to the owner's inbox from no-reply@connectnestapp.com with Reply-To set to the original sender. The Route 53 zone holds the MX record for it.
 
-In-app notifications are live: RSVPs, comments, likes, group joins and direct messages create a notification for the recipient. Direct messaging (1:1) delivers each message to the two participants' open sockets via a targeted send over the WebSocket API (a `byUser` index on the connections table), not a global broadcast. The dashed "Planned / future" row in the diagram lists work that is not deployed yet: push and email delivery of notifications, direct messaging, a CloudWatch dashboard and access logging, KMS keys and VPC endpoints, organizational Microsoft sign-in, and richer recommendation ranking. Unit tests and a GitHub Actions CI pipeline are already in place.
+In-app notifications are live: RSVPs, comments, likes, group joins and direct messages create a notification for the recipient. Direct messaging (1:1) delivers each message to the two participants' open sockets via a targeted send over the WebSocket API (a `byUser` index on the connections table), not a global broadcast. The dashed "Planned / future" row in the diagram lists work that is not deployed yet: push and email delivery of notifications, a CloudWatch dashboard and access logging, KMS keys and VPC endpoints, organizational Microsoft sign-in, and richer recommendation ranking. Unit tests and a GitHub Actions CI pipeline are already in place.
 
 ## High-level diagram (text version)
 
@@ -126,7 +126,11 @@ In-app notifications are live: RSVPs, comments, likes, group joins and direct me
 
 Deactivate / soft-delete (30-day grace) / scheduled hard-purge across all tables
 + Cognito, with an AuditLog table recording actions. Logging in reactivates a
-deactivated or pending-deletion account.
+deactivated or pending-deletion account. The purge also deletes the user's S3
+uploads (`avatars/`, `posts/`, `files/` under their id), deletes conversations
+(and their messages) once no other participant remains, and replaces the
+content of messages the user sent in remaining conversations with
+"[message removed]", with the sender name set to "Deleted user".
 
 ## Frontend integration
 
@@ -142,6 +146,16 @@ deactivated or pending-deletion account.
   and applies pushed post/event updates live; it degrades gracefully to
   fetch-on-load if the socket is unavailable.
 
+## Notification and comment endpoints
+- `GET /me/notifications` lists the current user's notifications (newest first)
+  and `POST /me/notifications/read` marks them read.
+- `PUT /posts/{postId}/comments/{commentId}` edits a comment; only its author
+  can do this, alongside the existing author-only delete.
+## Events calendar
+The Events page shows a month calendar built on `GET /events` and
+`GET /me/rsvps`. Clicking an event opens it so the user can RSVP; clicking a
+date opens that day, where a new event can be created. The calendar is front-end only
+and adds no routes.
 ## Group and activity endpoints
 
 - `GET /groups/{groupId}` returns a single group (read-only Lambda with read

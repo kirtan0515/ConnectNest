@@ -120,7 +120,7 @@ installed.
 | Notifications | The bell icon in the signed-in header lists RSVPs, comments, likes, and group joins, and updates in real time. |
 | Files (`/files`) | Upload and view images through short-lived presigned URLs. |
 | Profile (`/profile`) | Edit your major, interests, bio, and avatar. |
-| Settings (`/settings`) | Turn two-step verification (authenticator app, TOTP) on or off, deactivate the account, or delete it. A deleted account has a 30-day grace period before it is purged. |
+| Settings (`/settings`) | Turn two-step verification (authenticator app, TOTP) on or off, deactivate the account, or delete it. A deleted account has a 30-day grace period before it is purged. The purge also deletes the user's uploads and conversations, and anonymizes messages they sent in conversations that remain. |
 
 ## 5. Prerequisites and libraries
 
@@ -193,8 +193,8 @@ template includes it.
 ### Unit tests (no AWS account needed)
 
 ```bash
-(cd backend  && npm test)    # moderation and recommendation scoring, handlers
-(cd frontend && npm test)    # API client, components, calendar utilities
+(cd backend  && npm test)    # moderation, recommendation scoring, handlers (43 tests)
+(cd frontend && npm test)    # API client, components, calendar utilities (24 tests)
 ```
 
 Type checks and builds that CI also runs:
@@ -218,7 +218,7 @@ The script finds the deployed Lambda functions by name through the AWS CLI and
 invokes them with a synthetic authenticated event. It checks events and RSVPs,
 posts, likes, comments, recommendations, notifications, groups, the activity
 digest, profiles, moderation, pagination, direct messages, and upload URLs. It
-prints PASS or FAIL for each check and exits non-zero if any fail.
+runs 38 checks, prints PASS or FAIL for each, and exits non-zero if any fail.
 
 Requirements and cautions:
 
